@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="NZ Superannuation Rates — offline calculator for New Zealand MSD NZ Super fortnightly, weekly, and annual gross & net rates by living situation and tax code (M / S / SH).">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NZ Superannuation Rates">
+  <meta property="og:description" content="Check New Zealand NZ Superannuation fortnightly, weekly, and annual gross & net rates by living situation and tax code (M, S, SH) offline.">
+  <title>NZ Superannuation Rates</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">NZ Superannuation Rates</strong>
+          <span class="region-badge" data-text="regionBadge">NZ Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated take-home (after tax)</span>
+        <span id="scheduleBadge" class="status-pill">From 1 Apr 2026 (2026–27)</span>
+      </div>
+
+      <div class="hero-metric">
+        <output id="heroNet" dir="ltr">$1,110.30</output>
+        <span id="heroTaxNote" class="sub-metric num" dir="ltr"></span>
+      </div>
+
+      <div class="period-pills" role="group" aria-label="Pay frequency">
+        <button type="button" class="pill-sm" data-period="fortnightly" data-text="periodFortnightly">Fortnightly</button>
+        <button type="button" class="pill-sm" data-period="weekly" data-text="periodWeekly">Weekly</button>
+        <button type="button" class="pill-sm" data-period="annual" data-text="periodAnnual">Annual (26×)</button>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat-cell">
+          <span data-text="grossLabel">Gross (before tax)</span>
+          <strong id="statGross" class="num" dir="ltr">$1,294.74</strong>
+        </div>
+        <div class="stat-cell">
+          <span data-text="taxLabel">Tax deducted</span>
+          <strong id="statTax" class="num" dir="ltr">$184.44</strong>
+        </div>
+        <div class="stat-cell">
+          <span data-text="weeklyShort">Weekly net</span>
+          <strong id="statWeekly" class="num" dir="ltr">$555.15</strong>
+        </div>
+        <div class="stat-cell">
+          <span data-text="annualShort">Annual net (52 wks)</span>
+          <strong id="statAnnual" class="num" dir="ltr">$28,867.80</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="situationLabel">Living situation</span>
+        <div class="sit-grid" role="group">
+          <button type="button" class="seg-btn" data-situation="singleAlone">
+            <strong data-text="sitSingleAlone">Single · Living alone</strong>
+            <small data-text="sitSingleAloneSub">Or with dependent child</small>
+          </button>
+          <button type="button" class="seg-btn" data-situation="singleSharing">
+            <strong data-text="sitSingleSharing">Single · Sharing</strong>
+            <small data-text="sitSingleSharingSub">With non-partner 18+</small>
+          </button>
+          <button type="button" class="seg-btn" data-situation="coupleBothPerPerson">
+            <strong data-text="sitCouplePerPerson">Couple · Both qualify</strong>
+            <small data-text="sitCouplePerPersonSub">Rate per person</small>
+          </button>
+          <button type="button" class="seg-btn" data-situation="coupleBothCombined">
+            <strong data-text="sitCoupleCombined">Couple · Combined</strong>
+            <small data-text="sitCoupleCombinedSub">Both qualify (total)</small>
+          </button>
+          <button type="button" class="seg-btn sit-wide" data-situation="coupleOne">
+            <strong data-text="sitCoupleOne">Couple · One qualifies</strong>
+            <small data-text="sitCoupleOneSub">Partner not included</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="taxCodeLabel">IRD tax code</span>
+        <div class="tax-grid" role="group">
+          <button type="button" class="seg-btn" data-tax="M">
+            <strong data-text="taxM">M</strong>
+            <small data-text="taxMSub">Primary income</small>
+          </button>
+          <button type="button" class="seg-btn" data-tax="S">
+            <strong data-text="taxS">S</strong>
+            <small data-text="taxSSub">Secondary 17.5%</small>
+          </button>
+          <button type="button" class="seg-btn" data-tax="SH">
+            <strong data-text="taxSH">SH</strong>
+            <small data-text="taxSHSub">Secondary 30%</small>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card compare-card">
+      <div class="compare-head">
+        <h2 class="compare-title" data-text="compareTitle">Tax code comparison</h2>
+        <span id="compareSitTag" class="muted">Single · Living alone</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="rate-table">
+          <thead>
+            <tr>
+              <th data-text="compareColCode">Tax code</th>
+              <th class="num-col" data-text="compareColFn">Fortnightly net</th>
+              <th class="num-col" data-text="compareColYr">Annual net</th>
+              <th class="num-col" data-text="compareColDiff">vs M / yr</th>
+            </tr>
+          </thead>
+          <tbody id="compareBody"></tbody>
+        </table>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rate Schedule</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" class="btn-share">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+      <span data-text="share">Share this tool</span>
+    </button>
+
+    <section class="help-section">
+      <h3 data-text="scheduleHeading">Rate Schedule Year</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-schedule="2026" data-text="schedule2026">2026–27 (from 1 Apr 2026)</button>
+        <button type="button" class="rule-btn" data-schedule="2025" data-text="schedule2025">2025–26 (1 Apr 2025 – 31 Mar 2026)</button>
+      </div>
+      <p data-text="scheduleNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="nz-super-pension.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=nz-super-pension&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
