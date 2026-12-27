@@ -67,3 +67,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs nz-super-pension
 ## 已知限制與下一步
 1. 由常駐窗口「**GH 發布員**」依序排隊建倉、推送 `main`、啟用 GitHub Pages 並投遞 `directory-queue`（標註 `data-region="NZ"` 與 `Beta`）。
 2. 日後拍板轉正式版時：補齊 18 語系 UI 翻譯、通過 5 角色黑盒假人驗貨（Persona QA）、移除 `Beta` 標記並編下一版發布。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T00:38:10.825Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/nz-super-pension（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/nz-super-pension/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs nz-super-pension --sync --queue` 投遞至 `webApps` 待合批收錄。
