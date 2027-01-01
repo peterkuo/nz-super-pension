@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "nz-super-pension",
+  "defaultLang": "en",
+  "accent": "#0f766e",
+  "accentSoft": "#f0fdfa",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "2e2b2d0df8a6886b3cb637783c014451aaddc45dc5b79fd15cc8a300037c6506",
+    "site.js": "660862fc593514c3e701c06e5ac45342083de7f7720e3931dfd176277f029920",
+    "download.js": "7505c2304c74fa901afe140c3edb96865be3b6578bae02f8ad5878c0f837ccf7",
+    "style.css": "e08aa516695755d4378d8a67843fb65bbca44729a08509923f4e57b2fcf03d11"
+  }
+}

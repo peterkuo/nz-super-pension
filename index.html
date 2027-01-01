@@ -1,22 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="NZ">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="NZ Superannuation Rates — offline calculator for New Zealand MSD NZ Super fortnightly, weekly, and annual gross & net rates by living situation and tax code (M / S / SH).">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="description" content="New Zealand 1 April 2026 MSD NZ Superannuation fortnightly, weekly, and annual gross & after-tax rates across all 6 living situations (including partner-included & partner-not-included) and M / S / SH tax codes.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="NZ Superannuation Rates">
-  <meta property="og:description" content="Check New Zealand NZ Superannuation fortnightly, weekly, and annual gross & net rates by living situation and tax code (M, S, SH) offline.">
-  <title>NZ Superannuation Rates</title>
+  <meta property="og:title" content="NZ Superannuation Rates (2026–27)">
+  <meta property="og:description" content="Offline New Zealand 1 April 2026 MSD NZ Superannuation calculator for all 6 living situations and M, S, SH tax codes.">
+  <title>NZ Superannuation Rates (2026–27)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -25,172 +29,198 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
+  <a class="skip-link" href="#main" data-text="skipToMain">Skip to calculator</a>
+  <main id="main">
     <header class="topbar">
       <div class="brand">
         <div class="title-row">
-          <strong id="appTitle">NZ Superannuation Rates</strong>
-          <span class="region-badge" data-text="regionBadge">NZ Only</span>
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <path d="M12 6.5v11M15 9.2c0-1.2-1.3-2-3-2s-3 .8-3 2 1.2 1.8 3 2.2 3 1 3 2.4-1.3 2.2-3 2.2-3-.9-3-2.1" fill="none"></path>
+          </svg>
+          <strong data-text="appName">NZ Superannuation Rates (2026–27)</strong>
         </div>
-        <span class="ver-wrap" dir="ltr">
-          <small id="version"></small>
-          <small class="beta-tag">· Beta</small>
-          <small class="byline">by TaiOne</small>
-        </span>
+        <span class="sub" data-text="appSub">MSD 1 Apr 2026 · 6 Living Situations · M / S / SH Tax Codes</span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
-        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+        <label class="sr-only" for="langSelect" data-text="langLabel">Language</label>
+        <select id="langSelect" class="lang-select" aria-label="Language">
+          <option value="en" selected>EN</option>
+          <option value="zh-TW">繁體中文</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="nz-super-pension-offline.html" data-text="offlineSave" data-title="offlineTitle">Offline version</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">About</button>
       </div>
     </header>
 
-    <section class="card hero-card" aria-live="polite">
-      <div class="hero-head">
-        <span class="label" data-text="heroLabel">Estimated take-home (after tax)</span>
-        <span id="scheduleBadge" class="status-pill">From 1 Apr 2026 (2026–27)</span>
-      </div>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">MSD NZ Super (1 Apr 2026 – 31 Mar 2027) · All 6 Living Situations · M / S / SH PAYE</span>
+    </div>
 
-      <div class="hero-metric">
-        <output id="heroNet" dir="ltr">$1,110.30</output>
-        <span id="heroTaxNote" class="sub-metric num" dir="ltr"></span>
-      </div>
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
 
-      <div class="period-pills" role="group" aria-label="Pay frequency">
-        <button type="button" class="pill-sm" data-period="fortnightly" data-text="periodFortnightly">Fortnightly</button>
-        <button type="button" class="pill-sm" data-period="weekly" data-text="periodWeekly">Weekly</button>
-        <button type="button" class="pill-sm" data-period="annual" data-text="periodAnnual">Annual (26×)</button>
-      </div>
-
-      <div class="hero-stats">
-        <div class="stat-cell">
-          <span data-text="grossLabel">Gross (before tax)</span>
-          <strong id="statGross" class="num" dir="ltr">$1,294.74</strong>
-        </div>
-        <div class="stat-cell">
-          <span data-text="taxLabel">Tax deducted</span>
-          <strong id="statTax" class="num" dir="ltr">$184.44</strong>
-        </div>
-        <div class="stat-cell">
-          <span data-text="weeklyShort">Weekly net</span>
-          <strong id="statWeekly" class="num" dir="ltr">$555.15</strong>
-        </div>
-        <div class="stat-cell">
-          <span data-text="annualShort">Annual net (52 wks)</span>
-          <strong id="statAnnual" class="num" dir="ltr">$28,867.80</strong>
-        </div>
-      </div>
+    <section class="mobile-summary-strip" aria-label="NZ Super Summary">
+      <div class="ms-item"><span data-text="msNet">Net Pay</span><strong id="msNetVal">$1,110.30</strong></div>
+      <div class="ms-item"><span data-text="msWeekly">Weekly</span><strong id="msWeeklyVal">$555.15</strong></div>
+      <div class="ms-item"><span data-text="msAnnual">Annual</span><strong id="msAnnualVal">$28,867.80</strong></div>
     </section>
 
-    <section class="card controls-card">
-      <div class="field">
-        <span class="label" data-text="situationLabel">Living situation</span>
-        <div class="sit-grid" role="group">
-          <button type="button" class="seg-btn" data-situation="singleAlone">
-            <strong data-text="sitSingleAlone">Single · Living alone</strong>
-            <small data-text="sitSingleAloneSub">Or with dependent child</small>
-          </button>
-          <button type="button" class="seg-btn" data-situation="singleSharing">
-            <strong data-text="sitSingleSharing">Single · Sharing</strong>
-            <small data-text="sitSingleSharingSub">With non-partner 18+</small>
-          </button>
-          <button type="button" class="seg-btn" data-situation="coupleBothPerPerson">
-            <strong data-text="sitCouplePerPerson">Couple · Both qualify</strong>
-            <small data-text="sitCouplePerPersonSub">Rate per person</small>
-          </button>
-          <button type="button" class="seg-btn" data-situation="coupleBothCombined">
-            <strong data-text="sitCoupleCombined">Couple · Combined</strong>
-            <small data-text="sitCoupleCombinedSub">Both qualify (total)</small>
-          </button>
-          <button type="button" class="seg-btn sit-wide" data-situation="coupleOne">
-            <strong data-text="sitCoupleOne">Couple · One qualifies</strong>
-            <small data-text="sitCoupleOneSub">Partner not included</small>
-          </button>
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">2026–27 NZ Super Inputs (NZD)</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">Reset</button>
         </div>
-      </div>
 
-      <div class="field">
-        <span class="label" data-text="taxCodeLabel">IRD tax code</span>
-        <div class="tax-grid" role="group">
-          <button type="button" class="seg-btn" data-tax="M">
-            <strong data-text="taxM">M</strong>
-            <small data-text="taxMSub">Primary income</small>
-          </button>
-          <button type="button" class="seg-btn" data-tax="S">
-            <strong data-text="taxS">S</strong>
-            <small data-text="taxSSub">Secondary 17.5%</small>
-          </button>
-          <button type="button" class="seg-btn" data-tax="SH">
-            <strong data-text="taxSH">SH</strong>
-            <small data-text="taxSHSub">Secondary 30%</small>
-          </button>
+        <div class="preset-row" role="group" aria-label="Quick scenarios">
+          <button type="button" class="chip" data-preset="singleAloneM" data-text="presetSingle">Single Alone</button>
+          <button type="button" class="chip" data-preset="coupleBothCombinedM" data-text="presetCoupleBoth">Couple Combined</button>
+          <button type="button" class="chip" data-preset="coupleOnePartnerInclM" data-text="presetPartnerIncl">Partner Incl.</button>
+          <button type="button" class="chip" data-preset="singleAloneWorkingS" data-text="presetWorkingS">Working (S)</button>
         </div>
-      </div>
-    </section>
 
-    <section class="card compare-card">
-      <div class="compare-head">
-        <h2 class="compare-title" data-text="compareTitle">Tax code comparison</h2>
-        <span id="compareSitTag" class="muted">Single · Living alone</span>
-      </div>
+        <div class="fields-grid">
+          <div class="field field-wide">
+            <label for="livingSituation" data-text="lblLivingSituation">Living Situation</label>
+            <select id="livingSituation" name="livingSituation">
+              <option value="single_alone" selected data-text="optSingleAlone">Single · Living alone</option>
+              <option value="single_sharing" data-text="optSingleSharing">Single · Sharing</option>
+              <option value="couple_both_qualify_each" data-text="optCoupleEach">Couple · Both (each)</option>
+              <option value="couple_both_qualify_combined" data-text="optCoupleCombined">Couple · Both (combined)</option>
+              <option value="couple_one_qualifies_partner_not_included" data-text="optCoupleOneExcl">Couple · One (excl.)</option>
+              <option value="couple_one_qualifies_partner_incl" data-text="optCoupleOneIncl">Couple · One (incl.)</option>
+            </select>
+            <small class="hint" data-text="hintLivingSituation">Partner-included ($812.06/wk M) applies to pre-Nov 2020 grandfathered couples; partner-not-included receives $427.04/wk.</small>
+          </div>
 
-      <div class="table-wrap">
-        <table class="rate-table">
-          <thead>
-            <tr>
-              <th data-text="compareColCode">Tax code</th>
-              <th class="num-col" data-text="compareColFn">Fortnightly net</th>
-              <th class="num-col" data-text="compareColYr">Annual net</th>
-              <th class="num-col" data-text="compareColDiff">vs M / yr</th>
-            </tr>
-          </thead>
-          <tbody id="compareBody"></tbody>
-        </table>
-      </div>
+          <div class="field field-wide">
+            <label for="taxCode" data-text="lblTaxCode">IRD Tax Code</label>
+            <select id="taxCode" name="taxCode">
+              <option value="M" selected data-text="optTaxM">M · Primary income</option>
+              <option value="S" data-text="optTaxS">S · Secondary (17.5%)</option>
+              <option value="SH" data-text="optTaxSH">SH · Secondary (30%)</option>
+            </select>
+            <small class="hint" data-text="hintTaxCode">Use M if NZ Super is your main income; S or SH if you also earn wages or other taxable income.</small>
+          </div>
 
-      <div class="action-row">
-        <button id="copySummary" type="button" class="btn-secondary">
-          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          <span data-text="copySummary">Copy summary</span>
-        </button>
-        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
-      </div>
-      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+          <div class="field field-wide">
+            <label for="payFrequency" data-text="lblPayFrequency">Display Pay Frequency</label>
+            <select id="payFrequency" name="payFrequency">
+              <option value="fortnightly" selected data-text="optFreqFn">Fortnightly (26/yr)</option>
+              <option value="weekly" data-text="optFreqWk">Weekly (52/yr)</option>
+              <option value="annual" data-text="optFreqYr">Annual (52 wks)</option>
+            </select>
+            <small class="hint" data-text="hintPayFrequency">MSD pays NZ Super fortnightly every second Tuesday (26 payments = 52 weeks/year).</small>
+          </div>
+
+          <div class="field">
+            <label for="otherFortnightlyNetNzd" data-text="lblOtherIncome">Other Net Income / Fn (NZ$)</label>
+            <input id="otherFortnightlyNetNzd" name="otherFortnightlyNetNzd" type="text" inputmode="decimal" autocomplete="off" value="0.00">
+            <small class="hint" data-text="hintOtherIncome">Optional KiwiSaver drawdown or other after-tax fortnightly income (0–50000, ≤2dp).</small>
+          </div>
+
+          <div class="field">
+            <label for="fortnightsCount" data-text="lblFortnights">Projection Fortnights (1–26)</label>
+            <input id="fortnightsCount" name="fortnightsCount" type="text" inputmode="numeric" autocomplete="off" value="26">
+            <small class="hint" data-text="hintFortnights">26 = full 52-week year; use fewer for partial-year retirement after turning 65.</small>
+          </div>
+        </div>
+
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">Save in this browser</span>
+          </label>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">Clear saved data</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">Confirm clear?</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">2026–27 NZ Super Breakdown</h2>
+          <div class="action-row">
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">Copy</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">Export CSV</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">Share</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">Print A4</button>
+          </div>
+        </div>
+
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span class="kpi-label" data-text="kpiNet">Take-Home Net</span>
+            <strong id="kpiNetVal" class="kpi-value">$1,110.30</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiGross">Gross Before Tax</span>
+            <strong id="kpiGrossVal" class="kpi-value">$1,294.74</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiWeekly">Weekly Net</span>
+            <strong id="kpiWeeklyVal" class="kpi-value">$555.15</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiAnnual">Annual Net (52 wks)</span>
+            <strong id="kpiAnnualVal" class="kpi-value">$28,867.80</strong>
+          </div>
+        </div>
+
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">MSD Official Rate &amp; Tax Code Breakdown</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowFnGross">Fortnightly Gross (Before Tax)</dt><dd id="rowFnGrossVal">—</dd></div>
+            <div><dt data-text="rowFnTax">Fortnightly PAYE Tax</dt><dd id="rowFnTaxVal">—</dd></div>
+            <div><dt data-text="rowFnNet">Fortnightly Net (After Tax)</dt><dd id="rowFnNetVal">—</dd></div>
+            <div><dt data-text="rowEffRate">Effective PAYE Rate</dt><dd id="rowEffRateVal">—</dd></div>
+            <div><dt data-text="rowWkNet">Weekly Net</dt><dd id="rowWkNetVal">—</dd></div>
+            <div><dt data-text="rowYrNet">Annual Net (26 Fortnights)</dt><dd id="rowYrNetVal">—</dd></div>
+            <div><dt data-text="rowCodeM">Tax Code M (Fortnightly / Yr)</dt><dd id="rowCodeMVal">—</dd></div>
+            <div><dt data-text="rowCodeS">Tax Code S · 17.5% (Fn / Yr)</dt><dd id="rowCodeSVal">—</dd></div>
+            <div><dt data-text="rowCodeSH">Tax Code SH · 30% (Fn / Yr)</dt><dd id="rowCodeSHVal">—</dd></div>
+            <div><dt data-text="rowDiffVsM">Annual Difference vs M Code</dt><dd id="rowDiffVsMVal">—</dd></div>
+            <div><dt data-text="rowProjected">Projected NZ Super (Selected Fn)</dt><dd id="rowProjectedVal">—</dd></div>
+            <div><dt data-text="rowTotalBudget">Total Household Net (Fn / Yr)</dt><dd id="rowTotalBudgetVal">—</dd></div>
+          </dl>
+        </div>
+
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">Clipboard blocked — select and copy the text below:</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">Close</button>
+          </div>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">MSD Legal Basis (1 Apr 2026) &amp; Scope Limits</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html" target="_blank" rel="noopener noreferrer">Work and Income (MSD New Zealand) — NZ Superannuation Payment Rates (Effective 1 April 2026)</a></li>
+        <li><a href="https://www.govt.nz/browse/tax-benefits-and-finance/new-zealand-superannuation/" target="_blank" rel="noopener noreferrer">Govt.nz — New Zealand Superannuation Eligibility (Age 65+) &amp; Living Situations</a></li>
+        <li><a href="https://www.ird.govt.nz/income-tax/income-tax-for-individuals/tax-codes-and-tax-rates-for-individuals/tax-codes-for-individuals" target="_blank" rel="noopener noreferrer">Inland Revenue (IRD New Zealand) — Tax Codes for Individuals (M, S 17.5%, SH 30%)</a></li>
+      </ul>
     </section>
   </main>
 
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help &amp; Rate Schedule</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-
-    <button id="share" type="button" class="btn-share">
-      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-      <span data-text="share">Share this tool</span>
-    </button>
-
-    <section class="help-section">
-      <h3 data-text="scheduleHeading">Rate Schedule Year</h3>
-      <div class="rule-list" role="group">
-        <button type="button" class="rule-btn" data-schedule="2026" data-text="schedule2026">2026–27 (from 1 Apr 2026)</button>
-        <button type="button" class="rule-btn" data-schedule="2025" data-text="schedule2025">2025–26 (1 Apr 2025 – 31 Mar 2026)</button>
-      </div>
-      <p data-text="scheduleNote"></p>
-    </section>
-
-    <section class="help-section">
-      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
-      <p data-text="regionNotice"></p>
-    </section>
-
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">About</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">Close</button>
+    </div>
+    <p data-text="aboutBody"></p>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
     <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="nz-super-pension.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
     <details id="versions">
       <summary data-text="pastTitle">Version history</summary>
       <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
@@ -199,13 +229,8 @@
       <ul id="pastVersions"></ul>
       <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
     </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
     <!-- /web:install -->
-
-    <footer>
+    <footer class="dialog-footer">
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
@@ -214,10 +239,5 @@
       </div>
     </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
-  </div>
 </body>
 </html>

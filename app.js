@@ -1,350 +1,477 @@
 'use strict';
 
-const el = id => document.getElementById(id);
-const storageKey = 'nz-super-pension.language';
-const stateKey = 'nz-super-pension.state.v1';
-const language = el('language');
-const dialog = document.querySelector('dialog');
-const toast = el('toast');
-const toastText = el('toastText');
-const undoBtn = el('undoBtn');
+(() => {
+  const calc = globalThis.nzSuperPensionCalc;
+  const shell = globalThis.calcKitShell;
+  const desc = globalThis.CalculatorDescriptor;
+  if (!calc || !shell || !desc) return;
 
-const DEFAULT_STATE = Object.freeze({
-  schemaVersion: 1,
-  schedule: '2026',
-  situation: 'singleAlone',
-  taxCode: 'M',
-  period: 'fortnightly'
-});
+  const { STORAGE_KEYS, PRESETS } = calc;
+  const FIELD_IDS = (desc.inputs || []).map(f => f.id);
+  const DEFAULT_STATE = Object.freeze(
+    Object.fromEntries((desc.inputs || []).map(f => [f.id, String(f.default)]))
+  );
 
-let state = loadState();
-let lastUndoSnapshot = null;
-let toastTimer = 0;
-
-function showToast(message, options = {}) {
-  if (!toast || !toastText) return;
-  const durationMs = options.durationMs ?? 1800;
-  clearTimeout(toastTimer);
-  toastText.textContent = String(message ?? '');
-  if (options.canUndo && undoBtn) {
-    undoBtn.hidden = false;
-    toast.classList.add('has-action');
-  } else if (undoBtn) {
-    undoBtn.hidden = true;
-    toast.classList.remove('has-action');
+  function createDefaultState() {
+    return { ...DEFAULT_STATE };
   }
-  if (typeof toast.showPopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    try { toast.showPopover(); } catch {}
-  }
-  toast.classList.add('show');
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show', 'has-action');
-    if (undoBtn) undoBtn.hidden = true;
-    if (typeof toast.hidePopover === 'function') {
-      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    }
-  }, durationMs);
-}
 
-function loadState() {
-  try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return normalizeConfig(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
-  } catch {
-    return normalizeConfig(DEFAULT_STATE);
-  }
-}
+  const EVAL_OPTS = Object.freeze({ evaluationDate: '2026-06-01' });
 
-function saveState() {
-  try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
-  } catch {
-    // Ignore storage quota or private mode restrictions cleanly.
-  }
-}
-
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
-language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
-
-function currentLang() {
-  return choice || detectLanguage(navigator.languages, navigator.language);
-}
-
-function formatNzd(amount) {
-  const abs = Math.abs(amount);
-  const formatted = '$' + abs.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
-  return amount < 0 ? '−' + formatted : formatted;
-}
-
-const SITUATION_KEY_MAP = Object.freeze({
-  singleAlone: 'sitSingleAlone',
-  singleSharing: 'sitSingleSharing',
-  coupleBothPerPerson: 'sitCouplePerPerson',
-  coupleBothCombined: 'sitCoupleCombined',
-  coupleOne: 'sitCoupleOne'
-});
-
-function translate() {
-  const code = currentLang();
-  const t = messages[code];
-  document.documentElement.lang = code;
-  document.documentElement.dir = 'ltr';
-  document.title = t.appTitle;
-  el('appTitle').textContent = t.appTitle;
-  language.options[0].textContent = t.auto;
-  language.value = choice || 'auto';
-  for (const id of ['language', 'help', 'close']) {
-    const node = el(id);
-    if (node) node.setAttribute('aria-label', t[id]);
-  }
-  for (const node of document.querySelectorAll('[data-text]')) {
-    const key = node.dataset.text;
-    if (Object.hasOwn(t, key)) node.textContent = t[key];
-  }
-  const moreApps = el('moreApps');
-  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
-  const fb = el('feedback');
-  if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : '';
-    const params = new URLSearchParams({ app: 'nz-super-pension', v: ver, lang: code });
-    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
-  }
-  render();
-}
-
-language.onchange = () => {
-  choice = matchLanguage(language.value);
-  try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
-  } catch {}
-  if (location.protocol !== 'file:') {
-    const url = new URL(location.href);
-    url.searchParams.delete('lang');
-    history.replaceState(null, '', url);
-  }
-  translate();
-};
-
-window.addEventListener('languagechange', () => { if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-
-const shareBtn = el('share');
-if (shareBtn) {
-  shareBtn.onclick = async () => {
-    const t = messages[currentLang()];
-    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
-    const title = document.title;
-    const summary = url ? `${title} — ${url}` : title;
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share(url ? { title, text: title, url } : { title, text: title });
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
+  const stateSchema = {
+    isValidV2: raw => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+      for (const k of FIELD_IDS) {
+        if (!Object.prototype.hasOwnProperty.call(raw, k)) return false;
+        if (typeof raw[k] !== 'string') return false;
       }
-    }
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      try {
-        await navigator.clipboard.writeText(summary);
-        showToast(t.shareCopied);
-        return;
-      } catch {}
-    }
-    try {
-      const area = document.createElement('textarea');
-      area.value = summary;
-      area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
-      document.body.append(area);
-      area.select();
-      const ok = document.execCommand('copy');
-      area.remove();
-      showToast(ok ? t.shareCopied : t.shareFailed);
-    } catch {
-      showToast(t.shareFailed);
-    }
+      return calc.compute(raw, EVAL_OPTS).ok === true;
+    },
+    runtimeToV2: rt => Object.fromEntries(FIELD_IDS.map(k => [k, String(rt[k] ?? '')])),
+    v2ToRuntime: v2 => Object.fromEntries(FIELD_IDS.map(k => [k, String(v2[k] ?? '')]))
   };
-}
 
-function render() {
-  const t = messages[currentLang()];
-  const res = computeSuperBreakdown(state);
-  state = res.config;
+  const storage = shell.createStorageAdapter(STORAGE_KEYS, stateSchema);
+  let currentLang = 'en';
+  let runtime = createDefaultState();
+  let drafts = {};
+  let undoSnapshot = null;
+  let undoTimer = null;
+  let lastResult = null;
 
-  el('scheduleBadge').textContent = res.effectiveLabel;
-  el('heroNet').textContent = formatNzd(res.display.net);
-  el('heroTaxNote').textContent = `${res.effectiveTaxRate.toFixed(1)}% ${t.taxRateSuffix} (${state.taxCode})`;
-
-  el('statGross').textContent = formatNzd(res.display.gross);
-  el('statTax').textContent = formatNzd(res.display.tax);
-  el('statWeekly').textContent = formatNzd(res.weekly.net);
-  el('statAnnual').textContent = formatNzd(res.annual.net);
-
-  for (const btn of document.querySelectorAll('[data-period]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.period === state.period));
-  }
-  for (const btn of document.querySelectorAll('[data-situation]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.situation === state.situation));
-  }
-  for (const btn of document.querySelectorAll('[data-tax]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.tax === state.taxCode));
-  }
-  for (const btn of document.querySelectorAll('[data-schedule]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.schedule === state.schedule));
+  function getDict() {
+    const m = typeof messages !== 'undefined' ? messages : {};
+    return m[currentLang] || m.en || {};
   }
 
-  el('compareSitTag').textContent = t[SITUATION_KEY_MAP[state.situation]];
+  function formatNzdCents(cents, withPlus = false) {
+    const n = Number(cents);
+    if (!Number.isFinite(n)) return '—';
+    const neg = n < 0;
+    const abs = Math.round(Math.abs(n));
+    const whole = Math.floor(abs / 100);
+    const rem = String(abs % 100).padStart(2, '0');
+    const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const prefix = neg ? '-$' : (withPlus && abs > 0 ? '+$' : '$');
+    return prefix + grouped + '.' + rem;
+  }
 
-  const tbody = el('compareBody');
-  if (tbody) {
-    const rows = res.comparisons.map(item => {
-      const tr = document.createElement('tr');
-      if (item.selected) tr.className = 'is-active';
+  function formatBps(bps) {
+    const n = Number(bps);
+    if (!Number.isFinite(n)) return '—';
+    return (n / 100).toFixed(2) + '%';
+  }
 
-      const tdCode = document.createElement('td');
-      tdCode.textContent = item.taxCode;
-
-      const tdFn = document.createElement('td');
-      tdFn.className = 'num-col';
-      tdFn.textContent = formatNzd(item.fortnightlyNet);
-
-      const tdYr = document.createElement('td');
-      tdYr.className = 'num-col';
-      tdYr.textContent = formatNzd(item.annualNet);
-
-      const tdDiff = document.createElement('td');
-      if (item.taxCode === 'M') {
-        tdDiff.className = 'num-col diff-base';
-        tdDiff.textContent = t.diffBaseline;
-      } else {
-        tdDiff.className = 'num-col diff-neg';
-        tdDiff.textContent = formatNzd(item.diffFromMAnnual);
-      }
-
-      tr.append(tdCode, tdFn, tdYr, tdDiff);
-      return tr;
+  function setLang(lang, persist = true) {
+    currentLang = lang === 'zh-TW' ? 'zh-TW' : 'en';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = 'ltr';
+    const sel = document.getElementById('langSelect');
+    if (sel) sel.value = currentLang;
+    if (persist) storage.safeSet(STORAGE_KEYS.lang, currentLang);
+    const d = getDict();
+    if (d.title) document.title = d.title;
+    document.querySelectorAll('[data-text]').forEach(el => {
+      const k = el.dataset.text;
+      if (k && d[k]) el.textContent = d[k];
     });
-    tbody.replaceChildren(...rows);
+    document.querySelectorAll('[data-title]').forEach(el => {
+      const k = el.dataset.title;
+      if (k && d[k]) el.title = d[k];
+    });
+    render();
   }
-}
 
-for (const btn of document.querySelectorAll('[data-period]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, period: btn.dataset.period });
-    saveState();
-    render();
-  };
-}
+  function armUndo(prevRuntime, prevDrafts) {
+    undoSnapshot = { runtime: { ...prevRuntime }, drafts: { ...prevDrafts } };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { undoSnapshot = null; renderAlerts(); }, 8000);
+  }
 
-for (const btn of document.querySelectorAll('[data-situation]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, situation: btn.dataset.situation });
-    saveState();
-    render();
-  };
-}
+  function syncInputsToDom() {
+    const st = storage.getState();
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const val = Object.prototype.hasOwnProperty.call(drafts, id) ? drafts[id] : runtime[id];
+      if (el.value !== String(val)) el.value = String(val);
+      el.setAttribute('aria-invalid', Object.prototype.hasOwnProperty.call(drafts, id) ? 'true' : 'false');
+    });
 
-for (const btn of document.querySelectorAll('[data-tax]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, taxCode: btn.dataset.tax });
-    saveState();
-    render();
-  };
-}
+    const toggle = document.getElementById('saveToggle');
+    if (toggle) toggle.checked = st.storageOptIn;
+    const hasSavedControls = st.storageOptIn || st.storageCorruptError || st.conflictPending || st.clearFailedError;
+    const clearBtn = document.getElementById('clearSavedBtn');
+    const confirmBtn = document.getElementById('confirmClearBtn');
+    const cancelBtn = document.getElementById('cancelClearBtn');
+    if (clearBtn) clearBtn.hidden = !hasSavedControls || st.pendingClearConfirm;
+    if (confirmBtn) confirmBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+    if (cancelBtn) cancelBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+  }
 
-for (const btn of document.querySelectorAll('[data-schedule]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, schedule: btn.dataset.schedule });
-    saveState();
-    render();
-  };
-}
+  function renderAlerts() {
+    const host = document.getElementById('alertHost');
+    if (!host) return;
+    host.textContent = '';
+    const d = getDict();
+    const st = storage.getState();
 
-el('copySummary').onclick = async () => {
-  const t = messages[currentLang()];
-  const res = computeSuperBreakdown(state);
-  const text = t.summaryTemplate
-    .replace('{schedule}', res.effectiveLabel)
-    .replace('{situation}', t[SITUATION_KEY_MAP[state.situation]])
-    .replace('{taxCode}', state.taxCode)
-    .replace('{fnNet}', formatNzd(res.fortnightly.net))
-    .replace('{fnGross}', formatNzd(res.fortnightly.gross))
-    .replace('{fnTax}', formatNzd(res.fortnightly.tax))
-    .replace('{wkNet}', formatNzd(res.weekly.net))
-    .replace('{yrNet}', formatNzd(res.annual.net));
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(text);
-      showToast(t.copied);
+    if (undoSnapshot) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.undoNotice;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-sm';
+      btn.textContent = d.undoBtn;
+      btn.onclick = () => {
+        if (!undoSnapshot) return;
+        runtime = { ...undoSnapshot.runtime };
+        drafts = { ...undoSnapshot.drafts };
+        undoSnapshot = null;
+        clearTimeout(undoTimer);
+        if (storage.getState().storageOptIn && Object.keys(drafts).length === 0) {
+          storage.writeStateV2(runtime, false);
+        }
+        render();
+      };
+      box.append(p, btn);
+      host.appendChild(box);
+    }
+
+    if (st.clearFailedError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.clearFailedNotice;
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn-sm btn-danger';
+      retryBtn.textContent = d.retryClear;
+      retryBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+      box.append(p, retryBtn);
+      host.appendChild(box);
+    }
+
+    if (st.storageCorruptError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.corruptNotice;
+      if (!st.pendingRecoverConfirm) {
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'btn-sm';
+        startBtn.textContent = d.recoverDefaults;
+        startBtn.onclick = () => { storage.setPendingRecoverConfirm(true); renderAlerts(); };
+        box.append(p, startBtn);
+      } else {
+        const clearOnlyBtn = document.createElement('button');
+        clearOnlyBtn.type = 'button';
+        clearOnlyBtn.className = 'btn-sm btn-danger';
+        clearOnlyBtn.textContent = d.clearCorruptOnly;
+        clearOnlyBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+        const clearResetBtn = document.createElement('button');
+        clearResetBtn.type = 'button';
+        clearResetBtn.className = 'btn-sm btn-danger';
+        clearResetBtn.textContent = d.resetInputsToo;
+        clearResetBtn.onclick = () => {
+          armUndo(runtime, drafts);
+          if (storage.clearAllAppStorage()) {
+            runtime = createDefaultState();
+            drafts = {};
+          }
+          render();
+        };
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn-sm';
+        cancelBtn.textContent = d.cancelBtn;
+        cancelBtn.onclick = () => { storage.setPendingRecoverConfirm(false); renderAlerts(); };
+        box.append(p, clearOnlyBtn, clearResetBtn, cancelBtn);
+      }
+      host.appendChild(box);
+    }
+
+    if (st.conflictPending) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.conflictNotice;
+      const reloadBtn = document.createElement('button');
+      reloadBtn.type = 'button';
+      reloadBtn.className = 'btn-sm';
+      reloadBtn.textContent = d.reloadLatest;
+      reloadBtn.onclick = () => {
+        const loaded = storage.reloadLatestFromStorage();
+        if (loaded.ok) { runtime = loaded.runtime; drafts = {}; }
+        render();
+      };
+      const overwriteBtn = document.createElement('button');
+      overwriteBtn.type = 'button';
+      overwriteBtn.className = 'btn-sm';
+      overwriteBtn.textContent = d.overwriteSaved;
+      overwriteBtn.onclick = () => {
+        storage.clearConflict();
+        storage.writeStateV2(runtime, true, true);
+        render();
+      };
+      box.append(p, reloadBtn, overwriteBtn);
+      host.appendChild(box);
+    }
+  }
+
+  function render() {
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    if (mBox) mBox.hidden = true;
+    if (mArea) mArea.value = '';
+
+    syncInputsToDom();
+    renderAlerts();
+
+    const d = getDict();
+    const res = calc.evaluateRuntimeWithDrafts(runtime, drafts, EVAL_OPTS);
+    lastResult = res;
+
+    const statusEl = document.getElementById('statusBanner');
+    const actionBtns = ['copyBtn', 'csvBtn', 'printBtn'].map(id => document.getElementById(id));
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const OUTPUT_IDS = [
+      'msNetVal', 'msWeeklyVal', 'msAnnualVal',
+      'kpiNetVal', 'kpiGrossVal', 'kpiWeeklyVal', 'kpiAnnualVal',
+      'rowFnGrossVal', 'rowFnTaxVal', 'rowFnNetVal', 'rowEffRateVal',
+      'rowWkNetVal', 'rowYrNetVal', 'rowCodeMVal', 'rowCodeSVal',
+      'rowCodeSHVal', 'rowDiffVsMVal', 'rowProjectedVal', 'rowTotalBudgetVal'
+    ];
+
+    if (!res.ok) {
+      if (res.errorField) {
+        const badEl = document.getElementById(res.errorField);
+        if (badEl) badEl.setAttribute('aria-invalid', 'true');
+      }
+      if (statusEl) {
+        statusEl.className = 'status-banner status-danger';
+        statusEl.textContent = d.errInvalidInput + (res.errorField ? ' (' + res.errorField + ')' : '');
+      }
+      OUTPUT_IDS.forEach(id => setText(id, '—'));
+      actionBtns.forEach(b => { if (b) b.disabled = true; });
       return;
     }
-  } catch {}
-  try {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.setAttribute('readonly', '');
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.append(area);
-    area.select();
-    const ok = document.execCommand('copy');
-    area.remove();
-    showToast(ok ? t.copied : t.copyFallback);
-  } catch {
-    showToast(t.copyFallback);
-  }
-};
+    actionBtns.forEach(b => { if (b) b.disabled = false; });
 
-el('resetBtn').onclick = () => {
-  lastUndoSnapshot = { ...state };
-  state = normalizeConfig(DEFAULT_STATE);
-  saveState();
-  render();
-  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
-};
+    setText('msNetVal', formatNzdCents(res.displayNetNzd));
+    setText('msWeeklyVal', formatNzdCents(res.weeklyNetNzd));
+    setText('msAnnualVal', formatNzdCents(res.annualNetNzd));
 
-undoBtn.onclick = () => {
-  if (!lastUndoSnapshot) return;
-  state = normalizeConfig(lastUndoSnapshot);
-  lastUndoSnapshot = null;
-  saveState();
-  render();
-  clearTimeout(toastTimer);
-  toast.classList.remove('show', 'has-action');
-  undoBtn.hidden = true;
-  if (typeof toast.hidePopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-  }
-};
+    const kpiLabel = document.querySelector('[data-text="kpiNet"]');
+    if (kpiLabel) {
+      kpiLabel.textContent = runtime.payFrequency === 'weekly'
+        ? d.kpiNetWk
+        : runtime.payFrequency === 'annual'
+          ? d.kpiNetYr
+          : d.kpiNetFn;
+    }
+    setText('kpiNetVal', formatNzdCents(res.displayNetNzd));
+    setText('kpiGrossVal', formatNzdCents(res.displayGrossNzd));
+    setText('kpiWeeklyVal', formatNzdCents(res.weeklyNetNzd));
+    setText('kpiAnnualVal', formatNzdCents(res.annualNetNzd));
 
-document.addEventListener('keydown', event => {
-  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    const tag = document.activeElement?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (!dialog.open) {
-      event.preventDefault();
-      dialog.showModal();
+    setText('rowFnGrossVal', formatNzdCents(res.fortnightlyGrossNzd));
+    setText('rowFnTaxVal', formatNzdCents(res.fortnightlyTaxNzd));
+    setText('rowFnNetVal', formatNzdCents(res.fortnightlyNetNzd));
+    setText('rowEffRateVal', `${formatBps(res.effectiveTaxRateBps)} (${runtime.taxCode})`);
+    setText('rowWkNetVal', formatNzdCents(res.weeklyNetNzd));
+    setText('rowYrNetVal', formatNzdCents(res.annualNetNzd));
+    setText('rowCodeMVal', `${formatNzdCents(res.mFortnightlyNetNzd)} / ${formatNzdCents(res.mFortnightlyNetNzd * 26)}`);
+    setText('rowCodeSVal', `${formatNzdCents(res.sFortnightlyNetNzd)} / ${formatNzdCents(res.sFortnightlyNetNzd * 26)}`);
+    setText('rowCodeSHVal', `${formatNzdCents(res.shFortnightlyNetNzd)} / ${formatNzdCents(res.shFortnightlyNetNzd * 26)}`);
+    setText('rowDiffVsMVal', res.annualDiffVsMNzd === 0 ? d.diffBaseline : formatNzdCents(res.annualDiffVsMNzd));
+    setText('rowProjectedVal', `${formatNzdCents(res.projectedSuperNetNzd)} (${runtime.fortnightsCount} fn)`);
+    setText('rowTotalBudgetVal', `${formatNzdCents(res.totalFortnightlyIncomeNzd)} / ${formatNzdCents(res.totalAnnualIncomeNzd)}`);
+
+    if (statusEl) {
+      if (runtime.livingSituation === 'couple_one_qualifies_partner_incl') {
+        statusEl.className = 'status-banner status-warn';
+        statusEl.textContent = d.stPartnerIncl;
+      } else if (runtime.taxCode !== 'M') {
+        statusEl.className = 'status-banner status-ok';
+        statusEl.textContent = d.stSecondaryTax;
+      } else {
+        statusEl.className = 'status-banner status-ok';
+        statusEl.textContent = d.stPrimaryM;
+      }
     }
   }
-});
 
-window.addEventListener('error', () => {
-  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
-});
-window.addEventListener('unhandledrejection', () => {
-  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
-});
+  function showToast(text) {
+    const el = document.getElementById('toastStatus');
+    if (!el) return;
+    el.textContent = text;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.textContent = ''; }, 3000);
+  }
 
-translate();
+  function onFieldInput(id, raw) {
+    const trimmed = String(raw).trim();
+    const candidate = { ...runtime, ...drafts, [id]: trimmed };
+    const check = calc.compute(candidate, EVAL_OPTS);
+    if (check.ok) {
+      drafts = {};
+      runtime = candidate;
+      storage.setDirty(true);
+      if (storage.getState().storageOptIn) {
+        storage.writeStateV2(runtime, false);
+      }
+    } else {
+      drafts = { ...drafts, [id]: raw };
+    }
+    render();
+  }
+
+  function buildSummaryText() {
+    if (!lastResult || !lastResult.ok) return '';
+    const r = lastResult;
+    const d = getDict();
+    return [
+      d.title,
+      `${d.lblLivingSituation}: ${runtime.livingSituation} | ${d.lblTaxCode}: ${runtime.taxCode}`,
+      `${d.rowFnNet}: ${formatNzdCents(r.fortnightlyNetNzd)} | ${d.rowWkNet}: ${formatNzdCents(r.weeklyNetNzd)} | ${d.rowYrNet}: ${formatNzdCents(r.annualNetNzd)}`
+    ].join('\n');
+  }
+
+  function exportCsv() {
+    if (!lastResult || !lastResult.ok) return;
+    const r = lastResult;
+    const d = getDict();
+    const colItem = currentLang === 'zh-TW' ? '項目' : 'Metric';
+    const colVal = currentLang === 'zh-TW' ? '數值' : 'Value';
+    const rows = [
+      [colItem, colVal],
+      ['Rule Set', calc.LAW_META.ruleSetId],
+      [d.lblLivingSituation, runtime.livingSituation],
+      [d.lblTaxCode, runtime.taxCode],
+      [d.rowFnGross, formatNzdCents(r.fortnightlyGrossNzd)],
+      [d.rowFnTax, formatNzdCents(r.fortnightlyTaxNzd)],
+      [d.rowFnNet, formatNzdCents(r.fortnightlyNetNzd)],
+      [d.rowEffRate, formatBps(r.effectiveTaxRateBps)],
+      [d.rowWkNet, formatNzdCents(r.weeklyNetNzd)],
+      [d.rowYrNet, formatNzdCents(r.annualNetNzd)],
+      [d.rowDiffVsM, formatNzdCents(r.annualDiffVsMNzd)],
+      [d.rowProjected, formatNzdCents(r.projectedSuperNetNzd)],
+      [d.rowTotalBudget, formatNzdCents(r.totalAnnualIncomeNzd)]
+    ];
+    shell.exportCsvFile('nz-super-pension-2026.csv', rows);
+    showToast(d.csvDone);
+  }
+
+  function boot() {
+    const relEl = document.getElementById('activeVersion');
+    if (relEl && typeof RELEASE === 'string') relEl.textContent = RELEASE;
+
+    const savedLang = storage.safeGet(STORAGE_KEYS.lang);
+    const initialLang = (savedLang.ok && (savedLang.value === 'en' || savedLang.value === 'zh-TW'))
+      ? savedLang.value
+      : 'en';
+
+    const booted = storage.bootFromStorage();
+    if (booted.restored && booted.runtime) runtime = booted.runtime;
+
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', e => onFieldInput(id, e.target.value));
+        el.addEventListener('change', e => onFieldInput(id, e.target.value));
+      }
+    });
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        if (!PRESETS[key]) return;
+        armUndo(runtime, drafts);
+        runtime = { ...createDefaultState(), ...PRESETS[key] };
+        drafts = {};
+        if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+        render();
+      });
+    });
+
+    document.getElementById('resetBtn')?.addEventListener('click', () => {
+      armUndo(runtime, drafts);
+      runtime = createDefaultState();
+      drafts = {};
+      if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+      render();
+    });
+
+    document.getElementById('langSelect')?.addEventListener('change', e => setLang(e.target.value, true));
+
+    document.getElementById('saveToggle')?.addEventListener('change', e => {
+      if (e.target.checked) {
+        if (storage.getState().storageCorruptError) { e.target.checked = false; render(); return; }
+        storage.setPendingClearConfirm(false);
+        storage.writeStateV2(runtime, true);
+      } else {
+        e.target.checked = true;
+        storage.setPendingClearConfirm(true);
+      }
+      render();
+    });
+
+    document.getElementById('clearSavedBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(true);
+      render();
+    });
+    document.getElementById('confirmClearBtn')?.addEventListener('click', () => {
+      storage.clearAllAppStorage();
+      render();
+    });
+    document.getElementById('cancelClearBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(false);
+      render();
+    });
+
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    document.getElementById('closeManualCopyBtn')?.addEventListener('click', () => {
+      if (mBox) mBox.hidden = true;
+      if (mArea) mArea.value = '';
+    });
+
+    document.getElementById('copyBtn')?.addEventListener('click', async () => {
+      const text = buildSummaryText();
+      if (!text) return;
+      const ok = await shell.copyTextWithFallback(text, mBox, mArea);
+      showToast(ok ? getDict().copied : getDict().copyFailed);
+    });
+
+    document.getElementById('csvBtn')?.addEventListener('click', exportCsv);
+
+    document.getElementById('shareBtn')?.addEventListener('click', async () => {
+      const url = shell.getCleanShareUrl('nz-super-pension', location);
+      const ok = await shell.copyTextWithFallback(url, mBox, mArea);
+      showToast(ok ? getDict().shared : getDict().copyFailed);
+    });
+
+    document.getElementById('printBtn')?.addEventListener('click', () => window.print());
+
+    const dialog = document.getElementById('aboutDialog');
+    document.getElementById('aboutBtn')?.addEventListener('click', () => dialog?.showModal?.());
+    document.getElementById('closeAboutBtn')?.addEventListener('click', () => dialog?.close?.());
+
+    window.addEventListener('storage', e => {
+      if (storage.handleCrossTabStorageEvent(e)) render();
+    });
+
+    globalThis.webAppCanReload = () => {
+      const st = storage.getState();
+      return !st.dirtyUnsaved && !st.conflictPending && Object.keys(drafts).length === 0;
+    };
+    setLang(initialLang, false);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

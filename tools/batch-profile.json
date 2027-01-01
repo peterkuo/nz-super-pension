@@ -1,0 +1,49 @@
+{
+  "version": "1.2.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "NZ-SUPER-NZD: Strict non-negative NZD parser (0.00..50000.00, 2dp cents, ungrouped, unsigned)",
+      "regional": true
+    },
+    "otherIncomeField": {
+      "kind": "field",
+      "basis": "Optional other fortnightly after-tax income in NZD (0.00..50000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "fortnightsField": {
+      "kind": "field",
+      "basis": "Projection fortnights count integer (1..26)",
+      "regional": true
+    },
+    "otherIncomeZeroCliff": {
+      "kind": "boundary",
+      "basis": "Other fortnightly net income adds exact integer cents on top of $1,110.30/fn single_alone M net",
+      "regional": true
+    },
+    "fortnightsCountCliff": {
+      "kind": "boundary",
+      "basis": "Fortnights projection scales linearly from 1 fn ($1,110.30) to half-year 13 fn ($14,433.90) to full year 26 fn ($28,867.80)",
+      "regional": true
+    }
+  }
+}

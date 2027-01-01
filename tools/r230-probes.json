@@ -1,0 +1,149 @@
+{
+  "amount": {
+    "digits": 2,
+    "decimal": ".",
+    "group": ",",
+    "allowGrouping": false,
+    "allowSpaceGrouping": false,
+    "signed": false,
+    "empty": null,
+    "zero": 0,
+    "grouped": [
+      "1,200.00",
+      null
+    ],
+    "min": "0",
+    "max": "5000000",
+    "extra": [
+      [
+        "0",
+        0
+      ],
+      [
+        "500.00",
+        50000
+      ],
+      [
+        "1234.56",
+        123456
+      ],
+      [
+        "50000.00",
+        5000000
+      ],
+      [
+        "-1.00",
+        null
+      ],
+      [
+        "500.123",
+        null
+      ]
+    ],
+    "basis": "NZ-SUPER-NZD: Strict non-negative NZD parser (0.00..50000.00, 2dp cents, ungrouped, unsigned)"
+  },
+  "fields": {
+    "otherIncomeField": {
+      "field": "otherFortnightlyNetNzd",
+      "outputId": "totalFortnightlyIncomeNzd",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "500.00",
+        161030
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-0.01",
+          null
+        ],
+        [
+          "50000.01",
+          null
+        ],
+        [
+          "1,000.00",
+          null
+        ],
+        [
+          "500.123",
+          null
+        ]
+      ],
+      "basis": "Optional other fortnightly after-tax income in NZD (0.00..50000.00, ungrouped, <=2dp)"
+    },
+    "fortnightsField": {
+      "field": "fortnightsCount",
+      "outputId": "projectedSuperNetNzd",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "13",
+        1443390
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "0",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "27",
+          null
+        ],
+        [
+          "13.5",
+          null
+        ]
+      ],
+      "basis": "Projection fortnights count integer (1..26)"
+    }
+  },
+  "boundaries": {
+    "otherIncomeZeroCliff": {
+      "field": "otherFortnightlyNetNzd",
+      "outputId": "totalFortnightlyIncomeNzd",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "0.00",
+        111030
+      ],
+      "at": [
+        "0.01",
+        111031
+      ],
+      "after": [
+        "100.00",
+        121030
+      ],
+      "basis": "Other fortnightly net income adds exact integer cents on top of $1,110.30/fn single_alone M net"
+    },
+    "fortnightsCountCliff": {
+      "field": "fortnightsCount",
+      "outputId": "projectedSuperNetNzd",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "1",
+        111030
+      ],
+      "at": [
+        "13",
+        1443390
+      ],
+      "after": [
+        "26",
+        2886780
+      ],
+      "basis": "Fortnights projection scales linearly from 1 fn ($1,110.30) to half-year 13 fn ($14,433.90) to full year 26 fn ($28,867.80)"
+    }
+  }
+}

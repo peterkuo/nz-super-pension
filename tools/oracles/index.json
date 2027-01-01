@@ -1,0 +1,1047 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "nz-super-pension",
+  "r230Probes": {
+    "amount": {
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "1,200.00",
+        null
+      ],
+      "min": "0",
+      "max": "5000000",
+      "extra": [
+        [
+          "0",
+          0
+        ],
+        [
+          "500.00",
+          50000
+        ],
+        [
+          "1234.56",
+          123456
+        ],
+        [
+          "50000.00",
+          5000000
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "500.123",
+          null
+        ]
+      ],
+      "basis": "NZ-SUPER-NZD: Strict non-negative NZD parser (0.00..50000.00, 2dp cents, ungrouped, unsigned)"
+    },
+    "fields": {
+      "otherIncomeField": {
+        "field": "otherFortnightlyNetNzd",
+        "outputId": "totalFortnightlyIncomeNzd",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "500.00",
+          161030
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-0.01",
+            null
+          ],
+          [
+            "50000.01",
+            null
+          ],
+          [
+            "1,000.00",
+            null
+          ],
+          [
+            "500.123",
+            null
+          ]
+        ],
+        "basis": "Optional other fortnightly after-tax income in NZD (0.00..50000.00, ungrouped, <=2dp)"
+      },
+      "fortnightsField": {
+        "field": "fortnightsCount",
+        "outputId": "projectedSuperNetNzd",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "13",
+          1443390
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "0",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "27",
+            null
+          ],
+          [
+            "13.5",
+            null
+          ]
+        ],
+        "basis": "Projection fortnights count integer (1..26)"
+      }
+    },
+    "boundaries": {
+      "otherIncomeZeroCliff": {
+        "field": "otherFortnightlyNetNzd",
+        "outputId": "totalFortnightlyIncomeNzd",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "0.00",
+          111030
+        ],
+        "at": [
+          "0.01",
+          111031
+        ],
+        "after": [
+          "100.00",
+          121030
+        ],
+        "basis": "Other fortnightly net income adds exact integer cents on top of $1,110.30/fn single_alone M net"
+      },
+      "fortnightsCountCliff": {
+        "field": "fortnightsCount",
+        "outputId": "projectedSuperNetNzd",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "1",
+          111030
+        ],
+        "at": [
+          "13",
+          1443390
+        ],
+        "after": [
+          "26",
+          2886780
+        ],
+        "basis": "Fortnights projection scales linearly from 1 fn ($1,110.30) to half-year 13 fn ($14,433.90) to full year 26 fn ($28,867.80)"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "O01",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_alone",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "displayNetNzd": 111030,
+        "fortnightlyGrossNzd": 129474,
+        "fortnightlyNetNzd": 111030,
+        "fortnightlyTaxNzd": 18444,
+        "weeklyNetNzd": 55515,
+        "annualNetNzd": 2886780,
+        "annualDiffVsMNzd": 0,
+        "effectiveTaxRateBps": 1425
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 1: Single living alone, M code (2026-04-01) — MSD 1 Apr 2026 single_alone M: $1,110.30/fn, $555.15/wk, $28,867.80/yr"
+      ]
+    },
+    {
+      "id": "O02",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_sharing",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "displayNetNzd": 102490,
+        "fortnightlyGrossNzd": 119114,
+        "fortnightlyNetNzd": 102490,
+        "fortnightlyTaxNzd": 16624,
+        "weeklyNetNzd": 51245,
+        "annualNetNzd": 2664740,
+        "effectiveTaxRateBps": 1396
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 2: Single sharing, M code (2026-04-01) — MSD 1 Apr 2026 single_sharing M: $1,024.90/fn, $512.45/wk, $26,647.40/yr"
+      ]
+    },
+    {
+      "id": "O03",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_both_qualify_each",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "displayNetNzd": 85408,
+        "fortnightlyGrossNzd": 98428,
+        "fortnightlyNetNzd": 85408,
+        "fortnightlyTaxNzd": 13020,
+        "weeklyNetNzd": 42704,
+        "annualNetNzd": 2220608,
+        "effectiveTaxRateBps": 1323
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 3: Couple both qualify (each), M code — MSD 1 Apr 2026 couple_both_qualify_each M: $854.08/fn, $427.04/wk, $22,206.08/yr"
+      ]
+    },
+    {
+      "id": "O04",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_both_qualify_combined",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "displayNetNzd": 170816,
+        "fortnightlyGrossNzd": 196856,
+        "fortnightlyNetNzd": 170816,
+        "fortnightlyTaxNzd": 26040,
+        "weeklyNetNzd": 85408,
+        "annualNetNzd": 4441216,
+        "effectiveTaxRateBps": 1323
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 4: Couple both qualify (combined), M code — MSD 1 Apr 2026 couple_both_qualify_combined M: $1,708.16/fn, $854.08/wk, $44,412.16/yr"
+      ]
+    },
+    {
+      "id": "O05",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_one_qualifies_partner_incl",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "displayNetNzd": 162412,
+        "fortnightlyGrossNzd": 186684,
+        "fortnightlyNetNzd": 162412,
+        "fortnightlyTaxNzd": 24272,
+        "weeklyNetNzd": 81206,
+        "annualNetNzd": 4222712,
+        "effectiveTaxRateBps": 1300
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 5: Couple one qualifies (partner included), M code — MSD 1 Apr 2026 couple_one_qualifies_partner_incl M: $1,624.12/fn, $812.06/wk, $42,227.12/yr"
+      ]
+    },
+    {
+      "id": "O06",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_one_qualifies_partner_not_included",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "displayNetNzd": 85408,
+        "fortnightlyGrossNzd": 98428,
+        "fortnightlyNetNzd": 85408,
+        "fortnightlyTaxNzd": 13020,
+        "weeklyNetNzd": 42704,
+        "annualNetNzd": 2220608,
+        "effectiveTaxRateBps": 1323
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 6: Couple one qualifies (partner not included), M code — Same individual rate as couple_both_qualify_each: $854.08/fn, $427.04/wk, $22,206.08/yr"
+      ]
+    },
+    {
+      "id": "O07",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_alone",
+        "taxCode": "S",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyNetNzd": 106830,
+        "fortnightlyTaxNzd": 22644,
+        "weeklyNetNzd": 53415,
+        "annualNetNzd": 2777580,
+        "annualDiffVsMNzd": -109200,
+        "effectiveTaxRateBps": 1749
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Single alone, S tax code (17.5%) — Single alone S: $1,068.30/fn (-$42/fn = -$1,092/yr vs M)"
+      ]
+    },
+    {
+      "id": "O08",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_alone",
+        "taxCode": "SH",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyNetNzd": 90654,
+        "fortnightlyTaxNzd": 38820,
+        "weeklyNetNzd": 45327,
+        "annualNetNzd": 2357004,
+        "annualDiffVsMNzd": -529776,
+        "effectiveTaxRateBps": 2998
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Single alone, SH tax code (30%) — Single alone SH: $906.54/fn (-$5,297.76/yr vs M)"
+      ]
+    },
+    {
+      "id": "O09",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_sharing",
+        "taxCode": "S",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyNetNzd": 98290,
+        "fortnightlyTaxNzd": 20824,
+        "weeklyNetNzd": 49145,
+        "annualNetNzd": 2555540,
+        "annualDiffVsMNzd": -109200
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Single sharing, S tax code (17.5%) — Single sharing S: $982.90/fn (-$1,092/yr vs M)"
+      ]
+    },
+    {
+      "id": "O10",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_sharing",
+        "taxCode": "SH",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyNetNzd": 83414,
+        "fortnightlyTaxNzd": 35700,
+        "weeklyNetNzd": 41707,
+        "annualNetNzd": 2168764,
+        "annualDiffVsMNzd": -495976
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Single sharing, SH tax code (30%) — Single sharing SH: $834.14/fn (-$4,959.76/yr vs M)"
+      ]
+    },
+    {
+      "id": "O11",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_both_qualify_each",
+        "taxCode": "S",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyNetNzd": 81208,
+        "fortnightlyTaxNzd": 17220,
+        "weeklyNetNzd": 40604,
+        "annualNetNzd": 2111408,
+        "annualDiffVsMNzd": -109200
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Couple both qualify (each), S tax code (17.5%) — Couple each S: $812.08/fn (-$1,092/yr vs M)"
+      ]
+    },
+    {
+      "id": "O12",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_both_qualify_each",
+        "taxCode": "SH",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyNetNzd": 68908,
+        "fortnightlyTaxNzd": 29520,
+        "weeklyNetNzd": 34454,
+        "annualNetNzd": 1791608,
+        "annualDiffVsMNzd": -429000
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Couple both qualify (each), SH tax code (30%) — Couple each SH: $689.08/fn (-$4,290/yr vs M)"
+      ]
+    },
+    {
+      "id": "O13",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_both_qualify_combined",
+        "taxCode": "S",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyNetNzd": 162416,
+        "fortnightlyTaxNzd": 34440,
+        "weeklyNetNzd": 81208,
+        "annualNetNzd": 4222816,
+        "annualDiffVsMNzd": -218400
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Couple both qualify (combined), S tax code (17.5%) — Couple combined S: $1,624.16/fn (-$2,184/yr vs M)"
+      ]
+    },
+    {
+      "id": "O14",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_both_qualify_combined",
+        "taxCode": "SH",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyNetNzd": 137816,
+        "fortnightlyTaxNzd": 59040,
+        "weeklyNetNzd": 68908,
+        "annualNetNzd": 3583216,
+        "annualDiffVsMNzd": -858000
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Couple both qualify (combined), SH tax code (30%) — Couple combined SH: $1,378.16/fn (-$8,580/yr vs M)"
+      ]
+    },
+    {
+      "id": "O15",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_one_qualifies_partner_not_included",
+        "taxCode": "S",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyNetNzd": 81208,
+        "weeklyNetNzd": 40604,
+        "annualNetNzd": 2111408,
+        "annualDiffVsMNzd": -109200
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Couple one qualifies (partner not incl), S tax code — Partner not incl S matches couple each S"
+      ]
+    },
+    {
+      "id": "O16",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_one_qualifies_partner_not_included",
+        "taxCode": "SH",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyNetNzd": 68908,
+        "weeklyNetNzd": 34454,
+        "annualNetNzd": 1791608,
+        "annualDiffVsMNzd": -429000
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Couple one qualifies (partner not incl), SH tax code — Partner not incl SH matches couple each SH"
+      ]
+    },
+    {
+      "id": "O17",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_one_qualifies_partner_incl",
+        "taxCode": "S",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyNetNzd": 154012,
+        "fortnightlyTaxNzd": 32672,
+        "weeklyNetNzd": 77006,
+        "annualNetNzd": 4004312,
+        "annualDiffVsMNzd": -218400
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Couple one qualifies (partner incl), S tax code (17.5%) — Partner incl S: $1,540.12/fn (-$2,184/yr vs M)"
+      ]
+    },
+    {
+      "id": "O18",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_one_qualifies_partner_incl",
+        "taxCode": "SH",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyNetNzd": 130704,
+        "fortnightlyTaxNzd": 55980,
+        "weeklyNetNzd": 65352,
+        "annualNetNzd": 3398304,
+        "annualDiffVsMNzd": -824408
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Couple one qualifies (partner incl), SH tax code (30%) — Partner incl SH: $1,307.04/fn (-$8,244.08/yr vs M)"
+      ]
+    },
+    {
+      "id": "O19",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_alone",
+        "taxCode": "M",
+        "payFrequency": "weekly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "displayNetNzd": 55515,
+        "displayGrossNzd": 64737,
+        "displayTaxNzd": 9222
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Weekly payFrequency display (single_alone M) — Weekly display = fortnightly / 2"
+      ]
+    },
+    {
+      "id": "O20",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_alone",
+        "taxCode": "M",
+        "payFrequency": "annual",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "displayNetNzd": 2886780,
+        "displayGrossNzd": 3366324,
+        "displayTaxNzd": 479544
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Annual payFrequency display (single_alone M) — Annual display = fortnightly * 26"
+      ]
+    },
+    {
+      "id": "O21",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_one_qualifies_partner_incl",
+        "taxCode": "M",
+        "payFrequency": "weekly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "displayNetNzd": 81206,
+        "displayGrossNzd": 93342,
+        "displayTaxNzd": 12136
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Weekly payFrequency display (couple_one_qualifies_partner_incl M) — Partner incl weekly = $812.06 net, $933.42 gross, $121.36 tax"
+      ]
+    },
+    {
+      "id": "O22",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_both_qualify_combined",
+        "taxCode": "M",
+        "payFrequency": "annual",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "displayNetNzd": 4441216,
+        "displayGrossNzd": 5118256,
+        "displayTaxNzd": 677040
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Annual payFrequency display (couple_both_qualify_combined M) — Couple combined annual = $44,412.16 net"
+      ]
+    },
+    {
+      "id": "O23",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_alone",
+        "taxCode": "S",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "600.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyNetNzd": 106830,
+        "totalFortnightlyIncomeNzd": 166830,
+        "totalAnnualIncomeNzd": 4337580
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Other fortnightly net income $600.00 (single_alone S) — 1068.30 + 600.00 = 1668.30/fn -> 43,375.80/yr"
+      ]
+    },
+    {
+      "id": "O24",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_both_qualify_combined",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "1500.50",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "totalFortnightlyIncomeNzd": 320866,
+        "totalAnnualIncomeNzd": 8342516
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Other fortnightly net income $1,500.50 (couple combined M) — 1708.16 + 1500.50 = 3208.66/fn -> 83,425.16/yr"
+      ]
+    },
+    {
+      "id": "O25",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_alone",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "50000.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "totalFortnightlyIncomeNzd": 5111030,
+        "totalAnnualIncomeNzd": 132886780
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Max other fortnightly net income $50,000.00 boundary — Upper bound $50,000.00 + $1,110.30 = $51,110.30/fn"
+      ]
+    },
+    {
+      "id": "O26",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_alone",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "1"
+      },
+      "expected": {
+        "projectedSuperNetNzd": 111030
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Partial year projection: 1 fortnight minimum boundary — 1 fortnight = $1,110.30"
+      ]
+    },
+    {
+      "id": "O27",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_alone",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "13"
+      },
+      "expected": {
+        "projectedSuperNetNzd": 1443390
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Partial year projection: 13 fortnights (half year) — 13 fortnights * $1,110.30 = $14,433.90"
+      ]
+    },
+    {
+      "id": "O28",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_one_qualifies_partner_incl",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "10"
+      },
+      "expected": {
+        "projectedSuperNetNzd": 1624120
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Partial year projection: 10 fortnights (partner included M) — 10 fortnights * $1,624.12 = $16,241.20"
+      ]
+    },
+    {
+      "id": "O29",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_alone",
+        "taxCode": "SH",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "mFortnightlyNetNzd": 111030,
+        "sFortnightlyNetNzd": 106830,
+        "shFortnightlyNetNzd": 90654
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Comparison columns populated for single_alone SH — All 3 tax code comparison values exposed regardless of selected code"
+      ]
+    },
+    {
+      "id": "O30",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-04-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_alone",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyNetNzd": 111030,
+        "annualNetNzd": 2886780
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "2026-27 window start date exact 2026-04-01 — Effective start date 2026-04-01 uses nz-super-2026"
+      ]
+    },
+    {
+      "id": "O31",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2027-03-31",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_alone",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyNetNzd": 111030,
+        "annualNetNzd": 2886780
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "2026-27 window end date exact 2027-03-31 — Effective end date 2027-03-31 uses nz-super-2026"
+      ]
+    },
+    {
+      "id": "O32",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2025-06-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "single_alone",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyGrossNzd": 125428,
+        "fortnightlyNetNzd": 107684,
+        "weeklyNetNzd": 53842,
+        "annualNetNzd": 2799784
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Historical 2025-26 schedule: single_alone M (2025-06-01) — Prior year 2025-26 MSD rate: $1,076.84/fn, $538.42/wk"
+      ]
+    },
+    {
+      "id": "O33",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-03-31",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_both_qualify_combined",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyGrossNzd": 190588,
+        "fortnightlyNetNzd": 165668,
+        "weeklyNetNzd": 82834,
+        "annualNetNzd": 4307368
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Historical 2025-26 schedule: couple_both_qualify_combined M — Prior year 2025-26 couple combined M: $1,656.68/fn"
+      ]
+    },
+    {
+      "id": "O34",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2025-10-01",
+      "ruleVersion": "nz-super-2026",
+      "input": {
+        "livingSituation": "couple_one_qualifies_partner_incl",
+        "taxCode": "M",
+        "payFrequency": "fortnightly",
+        "otherFortnightlyNetNzd": "0.00",
+        "fortnightsCount": "26"
+      },
+      "expected": {
+        "fortnightlyGrossNzd": 180740,
+        "fortnightlyNetNzd": 157508,
+        "weeklyNetNzd": 78754,
+        "annualNetNzd": 4095208
+      },
+      "sourceRefs": [
+        "https://www.workandincome.govt.nz/products/a-z-benefits/nz-superannuation.html"
+      ],
+      "derivation": [
+        "Historical 2025-26 schedule: couple_one_qualifies_partner_incl M — Prior year 2025-26 partner included M: $1,575.08/fn"
+      ]
+    }
+  ]
+}
